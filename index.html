@@ -23,8 +23,8 @@
     <link href="style.css" rel="stylesheet">
 </head>
 <body class="min-h-screen text-base-content flex flex-col relative overflow-x-hidden">
-    <!-- Animated Background -->
-    <div id="animatedBackground" class="fixed inset-0 -z-10 opacity-60"></div>
+    <!-- Image Background -->
+    <div id="imageBackground" class="fixed inset-0 -z-10"></div>
     
     <!-- Notification Banner -->
     <div id="notificationBanner" class="alert alert-info shadow-lg mb-0 rounded-none sticky top-0 z-50 bg-primary/90 backdrop-blur-md">
@@ -45,11 +45,11 @@
         <div class="flex-1">
             <h1 class="text-xl md:text-2xl font-bold text-primary">LuxClima</h1>
         </div>
-        <div class="flex-none gap-1 md:gap-2">
+        <div class="flex-none gap-2 md:gap-3 flex-wrap">
             <select id="lang" class="select select-sm select-bordered w-16 md:w-auto"></select>
-            <button id="theme" class="btn btn-ghost btn-circle">Theme</button>
-            <button id="export" class="btn btn-ghost btn-circle">Export</button>
-            <button id="archiveBtn" class="btn btn-ghost btn-circle" title="Weather Archive">Archive</button>
+            <button id="theme" class="btn btn-ghost btn-sm">Theme</button>
+            <button id="export" class="btn btn-ghost btn-sm">Export</button>
+            <button id="archiveBtn" class="btn btn-ghost btn-sm" title="Weather Archive">Archive</button>
         </div>
     </div>
 
@@ -58,9 +58,9 @@
     <div class="modal" role="dialog" id="archiveModalContainer">
         <div class="modal-backdrop" onclick="document.getElementById('archiveModal').checked = false;"></div>
         <div class="modal-box w-11/12 max-w-4xl">
-        <div class="flex justify-between items-center mb-4">
-            <h3 id="archiveModalTitle" class="font-bold text-lg">Weather Archive Luxembourg (Findel)</h3>
-            <label for="archiveModal" class="btn btn-sm btn-circle btn-ghost">✕</label>
+        <div class="flex justify-between items-start gap-2 mb-4">
+            <h3 id="archiveModalTitle" class="font-bold text-lg flex-1">Weather Archive Luxembourg (Findel)</h3>
+            <label for="archiveModal" class="btn btn-sm btn-circle btn-ghost shrink-0">✕</label>
         </div>
         
         <div class="flex flex-col sm:flex-row gap-3 items-center mb-4">
@@ -158,6 +158,5 @@
 
     <!-- Load data & logic -->
     <script type="module" src="script.js"></script>
-    <script src="background.js"></script>
 </body>
 </html>

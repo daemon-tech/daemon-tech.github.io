@@ -66,6 +66,7 @@ const translations = {
         warmest: "Warmest",
         coldest: "Coldest",
         noDataAvailable: "No data available for this month",
+        noDataMessage: "Oops, there seems to be no data here.",
         errorLoading: "Error loading archive data",
         
         // Weather Conditions
@@ -139,6 +140,7 @@ const translations = {
         warmest: "Wäermsten",
         coldest: "Kaalsten",
         noDataAvailable: "Keng Donnéeën fir dëse Mount verfügbar",
+        noDataMessage: "Ups, et schéngt keng Donnéeën hei ze ginn.",
         errorLoading: "Feeler beim Luede vun den Archiv-Donnéeën",
         
         // Weather Conditions
@@ -705,6 +707,8 @@ function haversine(lat1, lon1, lat2, lon2) {
 // === ARCHIV FUNKTION ===
 let archiveChart = null;
 let currentArchiveDate = new Date();
+let currentArchiveDay = 1; // Currently selected day for "This Day in History"
+let currentArchiveMonthData = null; // Store monthly data to avoid reloading
 
 function setupArchive() {
     const btn = document.getElementById("archiveBtn");
@@ -740,12 +744,17 @@ function setupArchive() {
             const url = `${ARCHIVE}?latitude=${lat}&longitude=${lng}&start_date=${startDate}&end_date=${endDate}&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,sunshine_duration,weathercode&timezone=Europe/Luxembourg`;
             
             const res = await fetch(url);
-            if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+            if (!res.ok) {
+                if (res.status === 404 || res.status === 400) {
+                    throw new Error("NO_DATA");
+                }
+                throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+            }
             
             const data = await res.json();
             
             if (!data.daily || !data.daily.time || data.daily.time.length === 0) {
-                throw new Error("Keine Daten für diesen Monat verfügbar");
+                throw new Error("NO_DATA");
             }
             
             // Berechne Monatsstatistiken
@@ -763,9 +772,25 @@ function setupArchive() {
                 ? (sunshine.reduce((a, b) => a + b, 0) / 3600).toFixed(0)
                 : "--";
             
+            // Store monthly data for day navigation
+            currentArchiveMonthData = {
+                year: parseInt(year),
+                month: parseInt(month),
+                data: data,
+                lat: lat,
+                lng: lng
+            };
+            
+            // Set current day to first day of month (or today if in current month)
+            const today = new Date();
+            if (parseInt(year) === today.getFullYear() && parseInt(month) === today.getMonth() + 1) {
+                currentArchiveDay = today.getDate();
+            } else {
+                currentArchiveDay = 1;
+            }
+            
             // Lade "This Day in History" Daten
-            const selectedDay = 1; // Erster Tag des Monats
-            const historyData = await loadThisDayInHistory(selectedDay, parseInt(month), lat, lng);
+            const historyData = await loadThisDayInHistory(currentArchiveDay, parseInt(month), lat, lng);
             
             // Erstelle HTML
             result.innerHTML = `
@@ -790,7 +815,7 @@ function setupArchive() {
                 <!-- This Day in History -->
                 <div class="mb-6">
                     <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
-                        🕰️ ${t("thisDayInHistory")} (${new Date(parseInt(year), parseInt(month) - 1, selectedDay).toLocaleDateString(lang === "lu" ? "de" : "en", { month: 'long', day: 'numeric' })})
+                        🕰️ ${t("thisDayInHistory")} (${new Date(parseInt(year), parseInt(month) - 1, currentArchiveDay).toLocaleDateString(lang === "lu" ? "de" : "en", { month: 'long', day: 'numeric' })})
                     </h4>
                     <div id="historyList" class="space-y-2 max-h-64 overflow-y-auto">
                         ${historyData.map(item => `
@@ -854,23 +879,37 @@ function setupArchive() {
             setFunFact(historyData);
             
             // Setup Date Navigation
-            setupDateNavigation(parseInt(year), parseInt(month), selectedDay, lat, lng);
+            setupDateNavigation(parseInt(year), parseInt(month), currentArchiveDay, lat, lng);
             
             // Setup Export/Share
             setupArchiveActions(year, month);
             
         } catch (e) {
-            result.innerHTML = `
-                <div class="alert alert-error">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <div>
-                        <h3 class="font-bold">${t("errorLoading")}</h3>
-                        <div class="text-xs">${e.message}</div>
+            if (e.message === "NO_DATA") {
+                result.innerHTML = `
+                    <div class="alert alert-warning">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <div>
+                            <h3 class="font-bold">${t("noDataMessage")}</h3>
+                            <div class="text-sm mt-2 opacity-70">${t("noDataAvailable")}</div>
+                        </div>
                     </div>
-                </div>
-            `;
+                `;
+            } else {
+                result.innerHTML = `
+                    <div class="alert alert-error">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <div>
+                            <h3 class="font-bold">${t("errorLoading")}</h3>
+                            <div class="text-xs">${e.message}</div>
+                        </div>
+                    </div>
+                `;
+            }
             console.error("Archiv Fehler:", e);
         } finally {
             loading.classList.add("hidden");
@@ -895,10 +934,16 @@ async function loadThisDayInHistory(day, month, lat, lng) {
         const promises = batch.map(year => {
             const date = `${year}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
             return fetch(`${ARCHIVE}?latitude=${lat}&longitude=${lng}&start_date=${date}&end_date=${date}&daily=temperature_2m_max,weathercode&timezone=Europe/Luxembourg`)
-                .then(r => r.json())
+                .then(r => {
+                    if (!r.ok && (r.status === 404 || r.status === 400)) {
+                        return null; // No data for this date
+                    }
+                    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                    return r.json();
+                })
                 .then(data => ({
                     year,
-                    data: data.daily || null
+                    data: data?.daily || null
                 }))
                 .catch(() => ({ year, data: null }));
         });
@@ -1011,7 +1056,13 @@ function renderTrendChart(historyData) {
 }
 
 function setFunFact(historyData) {
-    if (historyData.length === 0) return;
+    const funFactEl = document.getElementById("funFact");
+    if (!funFactEl) return;
+    
+    if (historyData.length === 0) {
+        funFactEl.innerHTML = t("noDataAvailable");
+        return;
+    }
     
     const temps = historyData.map(h => h.temp);
     const maxTemp = Math.max(...temps);
@@ -1019,20 +1070,119 @@ function setFunFact(historyData) {
     const maxYear = historyData.find(h => h.temp === maxTemp)?.year;
     const minYear = historyData.find(h => h.temp === minTemp)?.year;
     
-    const monthName = currentArchiveDate.toLocaleDateString('en', { month: 'long' });
+    const monthName = currentArchiveDate.toLocaleDateString(lang === "lu" ? "de" : "en", { month: 'long' });
     const day = currentArchiveDate.getDate();
     
-    document.getElementById("funFact").innerHTML = `
+    funFactEl.innerHTML = `
         "${t("warmest")} ${monthName} ${day}: ${maxTemp}°C (${maxYear}) | ${t("coldest")}: ${minTemp}°C (${minYear})"
     `;
 }
 
+async function updateThisDayInHistory(day, month, year, lat, lng) {
+    const historyData = await loadThisDayInHistory(day, month, lat, lng);
+    
+    // Update the history list
+    const historyList = document.getElementById("historyList");
+    if (historyList) {
+        historyList.innerHTML = historyData.map(item => `
+            <div class="flex items-center justify-between p-3 bg-base-200 rounded-lg hover:bg-base-300 transition">
+                <div class="flex items-center gap-3">
+                    <span class="font-bold text-primary">${item.year}</span>
+                    <span class="text-lg">${item.temp}°C</span>
+                    <span class="text-2xl">${item.icon}</span>
+                    <span class="text-sm opacity-70">${item.condition}</span>
+                </div>
+                ${item.record ? `<span class="badge badge-warning">${t(item.record)}</span>` : ''}
+            </div>
+        `).join('');
+    }
+    
+    // Update the heading
+    const heading = document.querySelector('#archiveResult h4');
+    if (heading) {
+        heading.innerHTML = `🕰️ ${t("thisDayInHistory")} (${new Date(year, month - 1, day).toLocaleDateString(lang === "lu" ? "de" : "en", { month: 'long', day: 'numeric' })})`;
+    }
+    
+    // Update trend chart
+    renderTrendChart(historyData);
+    
+    // Update fun fact
+    setFunFact(historyData);
+    
+    // Update current archive date
+    currentArchiveDate = new Date(year, month - 1, day);
+    currentArchiveDay = day;
+}
+
 function setupDateNavigation(year, month, day, lat, lng) {
-    // Simplified - would need full implementation for day-by-day navigation
-    document.getElementById("todayBtn").onclick = () => {
+    const prevBtn = document.getElementById("prevDay");
+    const nextBtn = document.getElementById("nextDay");
+    const todayBtn = document.getElementById("todayBtn");
+    
+    if (!prevBtn || !nextBtn || !todayBtn) return;
+    
+    // Previous Day
+    prevBtn.onclick = async () => {
+        const newDate = new Date(year, month - 1, day);
+        newDate.setDate(newDate.getDate() - 1);
+        
+        const newYear = newDate.getFullYear();
+        const newMonth = newDate.getMonth() + 1;
+        const newDay = newDate.getDate();
+        
+        // Update current day
+        currentArchiveDay = newDay;
+        
+        // If month changed, reload full archive
+        if (newMonth !== month || newYear !== year) {
+            document.getElementById("archiveDate").value = `${newYear}-${newMonth.toString().padStart(2, '0')}`;
+            document.getElementById("loadArchive").click();
+            return;
+        }
+        
+        // Otherwise just update "This Day in History"
+        await updateThisDayInHistory(newDay, newMonth, newYear, lat, lng);
+    };
+    
+    // Next Day
+    nextBtn.onclick = async () => {
+        const newDate = new Date(year, month - 1, day);
+        newDate.setDate(newDate.getDate() + 1);
+        
+        const newYear = newDate.getFullYear();
+        const newMonth = newDate.getMonth() + 1;
+        const newDay = newDate.getDate();
+        
+        // Update current day
+        currentArchiveDay = newDay;
+        
+        // If month changed, reload full archive
+        if (newMonth !== month || newYear !== year) {
+            document.getElementById("archiveDate").value = `${newYear}-${newMonth.toString().padStart(2, '0')}`;
+            document.getElementById("loadArchive").click();
+            return;
+        }
+        
+        // Otherwise just update "This Day in History"
+        await updateThisDayInHistory(newDay, newMonth, newYear, lat, lng);
+    };
+    
+    // Today Button
+    todayBtn.onclick = () => {
         const today = new Date();
-        document.getElementById("archiveDate").value = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}`;
-        document.getElementById("loadArchive").click();
+        const todayYear = today.getFullYear();
+        const todayMonth = today.getMonth() + 1;
+        const todayDay = today.getDate();
+        
+        // If different month, reload full archive
+        if (todayMonth !== month || todayYear !== year) {
+            document.getElementById("archiveDate").value = `${todayYear}-${todayMonth.toString().padStart(2, '0')}`;
+            document.getElementById("loadArchive").click();
+        } else {
+            // Same month, just update day
+            currentArchiveDay = todayDay;
+            updateThisDayInHistory(todayDay, todayMonth, todayYear, lat, lng);
+        }
     };
 }
 
