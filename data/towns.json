@@ -1,0 +1,62 @@
+[
+    {
+        "name": "Luxembourg",
+        "lat": 49.6116,
+        "lng": 6.1319
+    },
+    {
+        "name": "Esch-sur-Alzette",
+        "lat": 49.4958,
+        "lng": 5.9806
+    },
+    {
+        "name": "Differdange",
+        "lat": 49.5241,
+        "lng": 5.8912
+    },
+    {
+        "name": "Dudelange",
+        "lat": 49.4798,
+        "lng": 6.0857
+    },
+    {
+        "name": "Ettelbruck",
+        "lat": 49.8475,
+        "lng": 6.1042
+    },
+    {
+        "name": "Diekirch",
+        "lat": 49.8672,
+        "lng": 6.1590
+    },
+    {
+        "name": "Wiltz",
+        "lat": 49.9667,
+        "lng": 5.9333
+    },
+    {
+        "name": "Echternach",
+        "lat": 49.8114,
+        "lng": 6.4186
+    },
+    {
+        "name": "Grevenmacher",
+        "lat": 49.6775,
+        "lng": 6.4406
+    },
+    {
+        "name": "Remich",
+        "lat": 49.5450,
+        "lng": 6.3672
+    },
+    {
+        "name": "Vianden",
+        "lat": 49.9333,
+        "lng": 6.2000
+    },
+    {
+        "name": "Clervaux",
+        "lat": 50.0547,
+        "lng": 6.0292
+    }
+]

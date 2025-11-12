@@ -1,0 +1,11 @@
+.tab-active { @apply bg-primary text-primary-content; }
+.tab-content { @apply hidden; }
+.tab-content:not(.hidden) { @apply block; }
+.card { @apply transition-shadow duration-200; }
+
+#archiveModal .modal-box {
+    @apply bg-base-100 shadow-2xl;
+}
+#archiveResult .stat {
+    @apply bg-base-200 rounded-box p-3 text-center;
+}

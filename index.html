@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>LuxClima – Luxembourg Weather</title>
+    <meta name="description" content="Advanced, responsive weather dashboard for Luxembourg." />
+
+    <!-- Tailwind + DaisyUI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" />
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Weather Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/weather-icons@2.0.10/css/weather-icons.min.css" rel="stylesheet">
+
+    <link href="style.css" rel="stylesheet">
+</head>
+<body class="min-h-screen text-base-content flex flex-col relative overflow-x-hidden">
+    <!-- Animated Background -->
+    <div id="animatedBackground" class="fixed inset-0 -z-10 opacity-40"></div>
+    
+    <!-- Notification Banner -->
+    <div id="notificationBanner" class="alert alert-info shadow-lg mb-0 rounded-none sticky top-0 z-50 bg-primary/90 backdrop-blur-md">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current shrink-0 w-6 h-6">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <div class="flex-1">
+            <span class="font-bold" id="notificationText">Important Note: New Update - Archive Feature Added! Try it out!</span>
+        </div>
+        <button id="closeNotification" class="btn btn-sm btn-circle btn-ghost">✕</button>
+    </div>
+    
+    <!-- Content Wrapper -->
+    <div class="relative z-10 flex flex-col min-h-screen bg-base-200/80 backdrop-blur-sm">
+
+    <!-- Navbar -->
+    <div class="navbar shadow-xl sticky top-14 z-40">
+        <div class="flex-1">
+            <h1 class="text-xl md:text-2xl font-bold text-primary">LuxClima</h1>
+        </div>
+        <div class="flex-none gap-1 md:gap-2">
+            <select id="lang" class="select select-sm select-bordered w-16 md:w-auto"></select>
+            <button id="theme" class="btn btn-ghost btn-circle">Theme</button>
+            <button id="export" class="btn btn-ghost btn-circle">Export</button>
+            <button id="archiveBtn" class="btn btn-ghost btn-circle" title="Weather Archive">Archive</button>
+        </div>
+    </div>
+
+    <!-- Archiv Modal (Popup) -->
+    <input type="checkbox" id="archiveModal" class="modal-toggle" />
+    <div class="modal" role="dialog" id="archiveModalContainer">
+        <div class="modal-backdrop" onclick="document.getElementById('archiveModal').checked = false;"></div>
+        <div class="modal-box w-11/12 max-w-4xl">
+        <div class="flex justify-between items-center mb-4">
+            <h3 id="archiveModalTitle" class="font-bold text-lg">Weather Archive Luxembourg (Findel)</h3>
+            <label for="archiveModal" class="btn btn-sm btn-circle btn-ghost">✕</label>
+        </div>
+        
+        <div class="flex flex-col sm:flex-row gap-3 items-center mb-4">
+            <input type="month" id="archiveDate" class="input input-bordered w-full sm:w-auto" value="2024-01">
+            <button id="loadArchive" class="btn btn-primary">Load</button>
+        </div>
+
+        <div id="archiveLoading" class="text-center py-8 hidden">
+            <span class="loading loading-spinner loading-lg"></span>
+        </div>
+
+        <div id="archiveResult" class="space-y-4"></div>
+
+        <div class="modal-action mt-4">
+            <label for="archiveModal" class="btn btn-ghost">Close</label>
+        </div>
+    </div>
+    </div>
+
+    <div class="container mx-auto p-4 max-w-7xl flex-grow">
+
+        <!-- Search + Controls -->
+        <div class="card bg-base-100 shadow-xl p-4 mb-4">
+            <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="search" placeholder="Search town..." class="input input-bordered flex-1">
+                <button id="locate" class="btn btn-success btn-sm">Locate</button>
+                <button id="refresh" class="btn btn-primary btn-sm">Refresh</button>
+            </div>
+            <div id="location-name" class="mt-2 text-lg font-semibold">Luxembourg</div>
+        </div>
+
+        <!-- Current Weather -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div class="card bg-base-100 shadow-xl p-5 text-center">
+                <div class="text-4xl md:text-5xl font-bold" id="temp">--°C</div>
+                <div class="wi wi-cloud text-5xl md:text-6xl my-2" id="icon"></div>
+                <div id="condition" class="text-base md:text-lg"></div>
+            </div>
+            <div class="card bg-base-100 shadow-xl p-5">
+            <div class="stat">
+                <div class="stat-title" id="windLabel">Wind</div>
+                <div class="stat-value text-xl" id="wind">-- km/h</div>
+            </div>
+        </div>
+        <div class="card bg-base-100 shadow-xl p-5">
+            <div class="stat">
+                <div class="stat-title" id="precipLabel">Rain Chance</div>
+                <div class="stat-value text-xl" id="precip">--%</div>
+            </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+<div class="tabs tabs-boxed mb-4 overflow-x-auto">
+    <a class="tab tab-active flex-1 sm:flex-initial" data-tab="hourly">24-Hour</a>
+    <a class="tab flex-1 sm:flex-initial" data-tab="forecast">7-Day</a>
+    <a class="tab flex-1 sm:flex-initial" data-tab="analytics">Analytics</a>
+</div>
+
+<!-- 24-Hour -->
+<div id="hourly" class="tab-content flex flex-col gap-4"></div>
+
+<!-- 7-Day -->
+<div id="forecast" class="tab-content hidden grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3"></div>
+
+<!-- Analytics -->
+<div id="analytics" class="tab-content hidden grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="card bg-base-100 p-4 shadow-xl">
+        <div class="stat">
+            <div class="stat-title" id="avgTempLabel">Avg Temp (30d)</div>
+            <div class="stat-value text-xl" id="avgTemp">--°C</div>
+        </div>
+    </div>
+    <div class="card bg-base-100 p-4 shadow-xl">
+        <div class="stat">
+            <div class="stat-title" id="rainDaysLabel">Rain Days</div>
+            <div class="stat-value text-xl" id="rainDays">--</div>
+        </div>
+    </div>
+    <div class="card bg-base-100 p-4 shadow-xl">
+        <canvas id="historyChart" height="100"></canvas>
+    </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer footer-center bg-base-100/90 backdrop-blur-sm text-base-content p-4 mt-auto border-t border-base-300">
+        <div>
+            <p class="text-sm opacity-70">
+                © <span id="copyrightYear"></span> <span class="font-semibold">Sam Moes</span> - <span class="text-primary">daemon-tech</span>
+            </p>
+            <p class="text-xs opacity-50 mt-1">LuxClima - Luxembourg Weather Dashboard</p>
+        </div>
+    </footer>
+    </div>
+
+    <!-- Load data & logic -->
+    <script type="module" src="script.js"></script>
+    <script src="background.js"></script>
+</body>
+</html>
