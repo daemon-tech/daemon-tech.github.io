@@ -25,11 +25,12 @@
             this.rotationX = Math.random() * Math.PI * 2;
             this.rotationY = Math.random() * Math.PI * 2;
             this.rotationZ = Math.random() * Math.PI * 2;
-            this.rotationSpeedX = (Math.random() - 0.5) * 0.02;
-            this.rotationSpeedY = (Math.random() - 0.5) * 0.02;
-            this.rotationSpeedZ = (Math.random() - 0.5) * 0.02;
-            this.speedZ = Math.random() * 2 + 0.5;
-            this.hue = Math.random() * 80 + 180; // Wider range: cyan to purple for better visibility
+            this.rotationSpeedX = (Math.random() - 0.5) * 0.005; // Much slower rotation
+            this.rotationSpeedY = (Math.random() - 0.5) * 0.005;
+            this.rotationSpeedZ = (Math.random() - 0.5) * 0.005;
+            this.speedZ = Math.random() * 0.8 + 0.3; // Slower movement
+            // No hue needed for monochrome, but keep for potential future use
+            this.hue = 0;
         }
         
         update() {
@@ -58,45 +59,45 @@
             ctx.rotate(this.rotationZ);
             ctx.scale(scale, scale);
             
-            // Draw cube faces with gradient - more visible and snappy
-            const gradient = ctx.createLinearGradient(-size2d/2, -size2d/2, size2d/2, size2d/2);
-            const alpha = Math.max(0.4, Math.min(0.9, scale * 1.2));
-            gradient.addColorStop(0, `hsla(${this.hue}, 85%, 65%, ${alpha})`);
-            gradient.addColorStop(0.5, `hsla(${this.hue + 20}, 90%, 60%, ${alpha * 0.9})`);
-            gradient.addColorStop(1, `hsla(${this.hue + 40}, 85%, 55%, ${alpha * 0.7})`);
+            // Draw cube as wireframe/outline only - tech style, monochrome
+            const alpha = Math.max(0.5, Math.min(0.8, scale * 1.2)); // More visible for tech aesthetic
+            const lightness = 75; // Light gray/white for tech look
+            ctx.strokeStyle = `hsla(0, 0%, ${lightness}%, ${alpha})`; // Monochrome - gray/white
+            ctx.lineWidth = Math.max(1.5, 2.5 / scale);
+            ctx.fillStyle = 'transparent'; // No fill
             
-            ctx.fillStyle = gradient;
-            ctx.strokeStyle = `hsla(${this.hue}, 100%, 75%, ${Math.min(1, alpha * 1.2)})`;
-            ctx.lineWidth = Math.max(2, 3 / scale);
-            
-            // Draw cube (simplified 2D representation)
+            // Draw cube wireframe (3D perspective outline) - solid lines for tech look
             const s = size2d / 2;
+            
+            // Front face outline (square)
             ctx.beginPath();
-            // Front face
             ctx.moveTo(-s, -s);
             ctx.lineTo(s, -s);
             ctx.lineTo(s, s);
             ctx.lineTo(-s, s);
             ctx.closePath();
-            ctx.fill();
             ctx.stroke();
             
-            // Top face (perspective)
+            // Back face outline (smaller, offset)
+            const backOffset = s * 0.3;
+            ctx.beginPath();
+            ctx.moveTo(-s + backOffset, -s - backOffset);
+            ctx.lineTo(s + backOffset, -s - backOffset);
+            ctx.lineTo(s + backOffset, s - backOffset);
+            ctx.lineTo(-s + backOffset, s - backOffset);
+            ctx.closePath();
+            ctx.stroke();
+            
+            // Connect front to back (perspective lines)
             ctx.beginPath();
             ctx.moveTo(-s, -s);
-            ctx.lineTo(0, -s * 1.5);
-            ctx.lineTo(s, -s);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-            
-            // Right face (perspective)
-            ctx.beginPath();
+            ctx.lineTo(-s + backOffset, -s - backOffset);
             ctx.moveTo(s, -s);
-            ctx.lineTo(s * 1.5, 0);
-            ctx.lineTo(s, s);
-            ctx.closePath();
-            ctx.fill();
+            ctx.lineTo(s + backOffset, -s - backOffset);
+            ctx.moveTo(s, s);
+            ctx.lineTo(s + backOffset, s - backOffset);
+            ctx.moveTo(-s, s);
+            ctx.lineTo(-s + backOffset, s - backOffset);
             ctx.stroke();
             
             ctx.restore();
@@ -108,11 +109,11 @@
         constructor() {
             this.x = Math.random() * canvas.width;
             this.y = Math.random() * canvas.height;
-            this.size = Math.random() * 2 + 1;
-            this.speedX = (Math.random() - 0.5) * 0.5;
-            this.speedY = (Math.random() - 0.5) * 0.5;
-            this.opacity = Math.random() * 0.6 + 0.4; // More visible particles
-            this.hue = Math.random() * 80 + 180; // Wider color range
+            this.size = Math.random() * 1.5 + 0.8; // Smaller particles
+            this.speedX = (Math.random() - 0.5) * 0.2; // Slower movement
+            this.speedY = (Math.random() - 0.5) * 0.2;
+            this.opacity = Math.random() * 0.3 + 0.2; // More visible particles
+            this.hue = 0; // Monochrome
         }
         
         update() {
@@ -124,18 +125,24 @@
         }
         
         draw() {
-            ctx.fillStyle = `hsla(${this.hue}, 70%, 70%, ${this.opacity})`;
+            // Monochrome particles - tech style
+            ctx.fillStyle = `hsla(0, 0%, 70%, ${this.opacity})`;
             ctx.beginPath();
             ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
             ctx.fill();
+            // Add small glow effect
+            ctx.shadowBlur = 3;
+            ctx.shadowColor = `rgba(255, 255, 255, ${this.opacity * 0.5})`;
+            ctx.fill();
+            ctx.shadowBlur = 0;
         }
     }
     
-    // Create cubes and particles
+    // Create cubes and particles - tech aesthetic
     const cubes = [];
     const particles = [];
-    const numCubes = 8;
-    const numParticles = 50;
+    const numCubes = 8; // More cubes for tech look
+    const numParticles = 40; // More particles
     
     for (let i = 0; i < numCubes; i++) {
         cubes.push(new Cube());
@@ -145,9 +152,46 @@
         particles.push(new Particle());
     }
     
+    // Draw tech grid background
+    function drawGrid() {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 0.5;
+        const gridSize = 60;
+        
+        // Vertical lines
+        for (let x = 0; x < canvas.width; x += gridSize) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, canvas.height);
+            ctx.stroke();
+        }
+        
+        // Horizontal lines
+        for (let y = 0; y < canvas.height; y += gridSize) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(canvas.width, y);
+            ctx.stroke();
+        }
+        
+        // Add some diagonal accent lines for tech feel
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+        ctx.lineWidth = 0.5;
+        const diagonalSpacing = 120;
+        for (let i = -canvas.height; i < canvas.width + canvas.height; i += diagonalSpacing) {
+            ctx.beginPath();
+            ctx.moveTo(i, 0);
+            ctx.lineTo(i + canvas.height, canvas.height);
+            ctx.stroke();
+        }
+    }
+    
     // Animation loop
     function animate() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Draw subtle grid
+        drawGrid();
         
         // Update and draw cubes
         cubes.forEach(cube => {
